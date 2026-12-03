@@ -1,0 +1,185 @@
+% Compile with XeLaTeX (local MiKTeX or Overleaf with XeLaTeX compiler)
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, left=1.65cm, right=1.65cm, top=1.25cm, bottom=1.20cm]{geometry}
+\usepackage[fontset=none]{ctex}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage{xcolor}
+
+% 显式绑定模板自带 .ttf 字体，保证 Windows 本机与 Linux Overleaf 排版度量完全一致
+\setmainfont{Palatino Linotype.ttf}[
+  Path = ./,
+  AutoFakeBold = 2.0,
+  AutoFakeSlant = 0.2
+]
+\setCJKmainfont{SimSun.ttf}[
+  Path = ./,
+  BoldFont = SimHei.ttf,
+  AutoFakeSlant = 0.2
+]
+\setCJKsansfont{SimHei.ttf}[Path = ./, AutoFakeBold = 1.6]
+\setCJKmonofont{SimSun.ttf}[Path = ./]
+\setCJKfamilyfont{zhsong}{SimSun.ttf}[Path = ./]
+\setCJKfamilyfont{zhhei}{SimHei.ttf}[Path = ./, AutoFakeBold = 1.6]
+\setCJKfamilyfont{zhkai}{Songti.ttf}[Path = ./]
+
+\newcommand{\songti}{\CJKfamily{zhsong}}
+\newcommand{\heiti}{\CJKfamily{zhhei}}
+\newcommand{\kaishu}{\CJKfamily{zhkai}}
+\punctstyle{kaiming}
+\renewcommand{\emph}[1]{{\kaishu #1}}
+\newcommand{\leadin}[1]{{\heiti\bfseries #1}}
+
+% 紧凑学术排版参数（严格控页为 1 页）
+\pagestyle{empty}
+\linespread{1.06}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.8pt}
+\setlength{\abovedisplayskip}{3pt}
+\setlength{\belowdisplayskip}{3pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+\setlength{\textfloatsep}{4pt}
+\setlength{\intextsep}{4.5pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-5pt \@plus -1pt \@minus -0.5pt}%
+  {2pt \@plus 0.5pt}%
+  {\normalfont\heiti\bfseries\fontsize{10.5}{12}\selectfont}}
+\makeatother
+\captionsetup{font={footnotesize}, labelfont={bf}, skip=2.5pt}
+\captionsetup[sub]{font={scriptsize}, skip=1.5pt}
+
+% 配色定义（与系统极光配色呼应，保持学术打印清晰度）
+\definecolor{archBlue}{HTML}{2B5CE6}
+\definecolor{archPurple}{HTML}{7C4DFF}
+\definecolor{archRose}{HTML}{C94A5A}
+\definecolor{archBorder}{HTML}{CBD5E1}
+\definecolor{inkMuted}{HTML}{475569}
+
+% 实验报告表头元信息
+\newcommand{\experiName}{面向金融标的的时序建模方法}
+\newcommand{\supervisor}{李润楠}
+\newcommand{\name}{吴项颉}
+\newcommand{\studentNum}{2024212953}
+\newcommand{\dateYear}{2026}
+\newcommand{\dateMonth}{12}
+\newcommand{\dateDay}{3}
+
+\begin{document}
+\fontsize{9.1}{11.7}\selectfont
+
+% ==================== 课程报告标准表头 ====================
+\begin{center}
+    {\fontsize{14.5}{16.5}\selectfont \heiti\bfseries 《\,自\,然\,语\,言\,处\,理\,》\,实\,践\,报\,告}\\[3pt]
+    {\small
+    \emph{实践名称}\underline{\makebox[20.5em][c]{\experiName}}\;
+    \emph{指导教师}\underline{\makebox[6.2em][c]{\supervisor}}\\[2.5pt]
+    \emph{姓名}\underline{\makebox[4.6em][c]{\name}}\;
+    \emph{学号}\underline{\makebox[7.6em][c]{\studentNum}}\;
+    \emph{实践日期}\underline{\makebox[2.6em][c]{\dateYear}}\emph{年}%
+    \underline{\makebox[1.6em][c]{\dateMonth}}\emph{月}%
+    \underline{\makebox[1.6em][c]{\dateDay}}\emph{日}\;
+    \emph{成绩评定}\underline{\hspace{3.6em}}}\\[2.5pt]
+    \rule{\textwidth}{0.14em}
+\end{center}
+
+\vspace{-4.5pt}
+\begin{center}
+    {\fontsize{11.2}{13}\selectfont \heiti\bfseries 第一部分\qquad A股量化预测前后端分离初版系统设计与跨机验证}
+\end{center}
+\vspace{-3.5pt}
+
+% ==================== 1. 引言 ====================
+\section{引言}
+面向中国 A 股市场的量化时序预测与金融自然语言处理（NLP）舆情融合任务具有“数据吞吐大、模型推理重、交互频次高”的工程特征。将前端渲染与后端推理解耦至本机与校园网计算服务器，既可充分利用远程算力支撑后续深度建模，又能保障本机交互流畅性。本实践阶段以搭建可扩展的工程底座为目标，落地了一套\leadin{前后端分离的 A 股量化预测初版 Web 系统}，跑通“前端输入代码 $\rightarrow$ 跨机通信解析 $\rightarrow$ 结构化数据返回与可视化呈现”全链路。本阶段使用显式标记的确定性因果 Mock 引擎占位，在零虚构实盘指标前提下，重点验证系统架构、API 契约、异常容错与跨机网络通路的可靠性。
+
+% ==================== 2. 方法 ====================
+\section{方法}
+\leadin{前后端分离架构与接口契约。}前端基于 Vue 3（Composition API）+ Vite + Tailwind CSS + ECharts 构建，采用蓝紫珊瑚极光配色并支持明暗双主题与原创矢量图标；后端采用 FastAPI + Uvicorn + Pydantic v2，经 \texttt{start.sh}/\texttt{stop.sh} 常驻部署于 \texttt{10.122.239.20:23080}，提供 \texttt{GET /api/health}、\texttt{GET /api/stocks/presets} 与 \texttt{GET /api/stocks/\{code\}/predict} 三个接口，并以 \texttt{CORSMiddleware} 与 Vite 同源代理实现跨域双保险（图~\ref{fig:arch}）。
+
+\leadin{A 股代码归一化与因果确定性 Mock 建模。}针对沪深北代码格式异构问题，后端以正则剥离 \texttt{sh}/\texttt{sz}/\texttt{bj} 前后缀并校验 6 位号段（\texttt{60}/\texttt{68} 上交所、\texttt{00}/\texttt{30} 深交所、\texttt{43}/\texttt{83}/\texttt{87}/\texttt{92} 北交所），对非法输入或跨市场冲突（如 \texttt{sz600519}）返回结构化 \texttt{HTTP 400}。合法标的优先命中 14 只热门画像，未预设代码以 \texttt{SHA-256(code)} 初始化固定种子以保证复查一致。为严守预测时点因果约束，多因子得分仅由截至最新交易日 $T$ 的历史窗口 $[T{-}19, T]$ 计算，综合评分与未来 $k\in\{1,\dots,5\}$ 日预测区间定义为：
+\begin{equation*}
+S = 0.35\,s_{\text{动量}} + 0.25\,s_{\text{量价}} + 0.15\,s_{\text{波动}} + 0.25\,s_{\text{舆情}},\qquad
+\mathcal{I}_{T+k} = \bigl[\hat{p}_{T+k}(1 - 1.28\,\sigma\sqrt{k}),\; \hat{p}_{T+k}(1 + 1.28\,\sigma\sqrt{k})\bigr],
+\end{equation*}
+其中 $\sigma$ 为模拟日波动率。前端通过 ECharts 折线与自定义多边形叠加 20 日历史实线、5 日预测虚线及置信扇形带，所有响应均携带 \texttt{"is\_mock": true} 并在界面显式提示。
+
+\leadin{虚拟网卡（TUN）拦截绕过机制。}本机开启代理虚拟网卡（Meta Tunnel）时，默认路由访问校园网 \texttt{10.122.x.x} 会发生 TCP 假通与握手超时。在不修改系统全局网络且不关闭代理的前提下，我们在 SSH \texttt{ProxyCommand} 与 \texttt{vite.config.js} 代理层动态绑定本机物理 \texttt{WLAN} 网卡 IPv4 源地址（\texttt{source\_address} / \texttt{http.Agent(localAddress)}），使跨机部署与浏览器 API 请求直走物理链路。
+
+% ==================== 3. 实验 ====================
+\section{实验}
+后端常驻部署于远程 Ubuntu 服务器 \texttt{10.122.239.20}（Python 3.10.12，目录 \texttt{\textasciitilde/a-share-quant/backend}，端口 \texttt{23080}），前端运行于本机（Node v24.13.0，地址 \texttt{127.0.0.1:5173}，物理 \texttt{WLAN} 源地址 \texttt{10.21.152.29}）。我们在真实浏览器中完成了覆盖连通性、归一化、确定性兜底与异常容错的端到端实测，结果如表~\ref{tab:e2e} 与图~\ref{fig:e2e} 所示。
+
+\begin{table}[!htbp]
+\centering
+\caption{前后端跨机联调端到端功能实测记录（所有行情与预测值均显式标记 \texttt{is\_mock=true} 占位）}
+\label{tab:e2e}
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{验证场景} & \textbf{前端输入 / 接口} & \textbf{HTTP} & \textbf{后端解析与核心响应摘要（Mock 占位）} & \textbf{实测结论} \\
+\midrule
+健康与连通探测 & \texttt{GET /api/health} & 200 & \texttt{status="online"}, \texttt{is\_mock\_mode=true}, 实测时延 41\,ms & 跨机直连正常 \\
+前缀归一化预设 & \texttt{sh600519} & 200 & 归一化 \texttt{600519.SH} 贵州茅台，¥1354.23，看空（-4.99\%） & 曲线与摘要完整 \\
+快捷胶囊标的 & \texttt{300750} & 200 & 归一化 \texttt{300750.SZ} 宁德时代，¥311.14，看多（+6.61\%） & 图表与置信带清晰 \\
+非预设合规代码 & \texttt{600512} & 200 & 确定性生成 \texttt{600512.SH} 模拟标的，¥41.64，重查结果一致 & 兜底引擎稳定 \\
+非法输入容错 & \texttt{abc} & 400 & 返回 \texttt{INVALID\_STOCK\_CODE} 中文提示，前端弹窗可关闭 & 零崩溃无 JS 报错 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=3.5pt, draw=#1, fill=#1!8, thick, align=center, font=\scriptsize, minimum width=2.75cm, minimum height=0.92cm, inner sep=2.5pt},
+  arr/.style={-{Stealth[length=4.2pt]}, thick, draw=inkMuted}
+]
+  \node[box=archBlue] (browser) {\heiti 本机浏览器客户端\\[0.5pt]\tiny Vue 3 + Tailwind + ECharts};
+  \node[box=archPurple, right=1.00cm of browser] (vite) {\heiti Vite 开发代理\\[0.5pt]\tiny 绑定 WLAN \texttt{10.21.152.29}};
+  \node[box=archRose, below=0.62cm of vite] (fastapi) {\heiti 远程 FastAPI 服务\\[0.5pt]\tiny \texttt{10.122.239.20:23080}};
+  \node[box=archBlue, below=0.62cm of browser] (engine) {\heiti 归一化与 Mock 引擎\\[0.5pt]\tiny 20D 历史 + 5D 预测契约};
+
+  \draw[arr] (browser.east) -- node[above, font=\tiny, text=inkMuted]{\texttt{/api}} (vite.west);
+  \draw[arr] (vite.south) -- node[right, font=\tiny, text=archPurple, align=left]{校园网直连\\[-1pt]绕过 TUN} (fastapi.north);
+  \draw[arr] (fastapi.west) -- node[above, font=\tiny, text=inkMuted]{校验/推演} (engine.east);
+  \draw[arr, dashed] (engine.north) -- node[left, font=\tiny, text=inkMuted]{JSON 渲染} (browser.south);
+\end{tikzpicture}
+\vspace{2pt}
+\caption{前后端跨机通信与物理 WLAN 绑定架构}
+\label{fig:arch}
+\end{subfigure}
+\hfill
+\begin{subfigure}[b]{0.49\textwidth}
+\centering
+\fboxsep=0.4pt
+\fboxrule=0.4pt
+\textcolor{archBorder}{\fbox{\includegraphics[trim=0 0 11bp 0, clip, height=3.60cm]{figures/ui_verified.png}}}
+\caption{本机前端联调实测界面（\texttt{300750.SZ} 宁德时代）}
+\label{fig:ui}
+\end{subfigure}
+\caption{系统跨机通信架构设计与端到端浏览器实测效果}
+\label{fig:e2e}
+\end{figure}
+
+全流程实测中浏览器控制台保持 0 异常报错，健康探测稳定在 41\,ms 级别，明暗主题切换下 ECharts 自适应重绘正常。需说明，本阶段验证的是前后端通信链路、接口契约与可视化框架的工程正确性，表中模拟数值不代表真实市场预测精度。
+
+% ==================== 4. 结论 ====================
+\section{结论}
+本实践完成了基于 Vue 3 与 FastAPI 的 A 股量化预测前后端分离初版原型构建，验证了本机前端经物理 \texttt{WLAN} 代理直连远程服务器（\texttt{10.122.239.20:23080}）及同端口静态托管在线访问的完整闭环，实现了代码归一化、因果确定性 Mock 契约、多因子摘要及区间走势可视化。下一阶段将在保持现有 API 契约稳定的前提下，接入真实 A 股日频行情与财经新闻语料，构建融合时序深度学习与金融 NLP 情感表征的预测模型，并在严格滚动时间切分下汇报真实样本外指标（IC、RMSE 与方向准确率）。
+
+\vspace{1.5pt}
+\noindent{\scriptsize\leadin{项目交付：}代码仓库 \texttt{https://github.com/wuxiangjie45-creator/a-share-quant-prediction} \;\textbar\; 在线访问（校园网）\texttt{http://10.122.239.20:23080/}}
+
+\end{document}

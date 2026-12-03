@@ -1,0 +1,30 @@
+# Python / Backend
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+backend/logs/
+backend/*.pid
+backend/*.log
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# LaTeX build artifacts
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.xdv
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
