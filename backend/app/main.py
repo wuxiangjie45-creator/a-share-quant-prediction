@@ -4,17 +4,18 @@ import datetime as dt
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .disclosures import DisclosureSourceError, search_disclosures
 from .mock_engine import PRESET_STOCKS, StockCodeValidationError, generate_mock_prediction, infer_exchange_and_board
-from .schemas import ErrorDetail, ErrorResponse, HealthResponse, StockPredictResponse
+from .schemas import DisclosureResponse, ErrorDetail, ErrorResponse, HealthResponse, StockPredictResponse
 
 app = FastAPI(
     title="A 股量化预测系统 API",
-    description="初版前后端联调后端服务（当前为确定性 Mock 数据占位模式）",
+    description="提供模拟 A 股行情预测和真实上市公司公告查询。",
     version="0.1.0",
 )
 
@@ -86,6 +87,17 @@ async def predict_stock_by_query(
     code: str = Query("", description="6位沪深北 A 股代码，支持 sh/sz/bj 前后缀"),
 ) -> StockPredictResponse:
     return generate_mock_prediction(code)
+
+
+@app.get("/api/disclosures", response_model=DisclosureResponse, tags=["disclosures"])
+def get_disclosures(q: str = Query("", description="A 股代码或公告关键词")) -> DisclosureResponse:
+    query = q.strip()
+    if not 1 <= len(query) <= 80:
+        raise HTTPException(status_code=400, detail="请输入 1 至 80 字的股票代码或公告关键词。")
+    try:
+        return search_disclosures(query)
+    except DisclosureSourceError as exc:
+        raise HTTPException(status_code=502, detail="暂时无法获取巨潮资讯公告，请稍后重试。") from exc
 
 
 def _resolve_frontend_dist() -> Path | None:

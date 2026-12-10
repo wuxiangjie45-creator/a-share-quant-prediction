@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { checkBackendHealth, fetchStockPrediction } from './api/stock'
 import QuantIcon from './components/QuantIcon.vue'
+import StockDisclosures from './components/StockDisclosures.vue'
 import PriceForecastChart from './components/PriceForecastChart.vue'
 import QuantSignalCard from './components/QuantSignalCard.vue'
 
@@ -146,10 +147,10 @@ onMounted(() => {
         <!-- Mock 模式显式标识 -->
         <span
           class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25"
-          title="当前前后端链路使用确定性 Mock 假数据占位"
+          title="行情与量化推演使用 Mock 演示数据"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400" />
-          Mock 演示数据模式
+          行情推演为 Mock
         </span>
 
         <!-- 远程后端实时连通状态灯（点击可重测） -->
@@ -288,6 +289,13 @@ onMounted(() => {
             <span class="font-mono mr-1 opacity-80">{{ item.code }}</span>
             <span>{{ item.name }}</span>
           </button>
+          <a
+            v-if="result"
+            href="#stock-disclosures"
+            class="text-xs px-3 py-1 rounded-full border border-indigo-400/35 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-500/10 transition"
+          >
+            查询公司公告 ↓
+          </a>
         </div>
       </section>
 
@@ -424,6 +432,7 @@ onMounted(() => {
           </div>
         </section>
       </Transition>
+      <StockDisclosures :stock-code="result?.quote?.code" />
     </main>
   </div>
 </template>

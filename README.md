@@ -34,7 +34,7 @@
   - 支持纯 6 位代码及前后缀归一化（如 `sh600519` → `600519.SH`、`300750` → `300750.SZ`）；
   - 热门预设标的与任意合规沪深北 6 位代码（如 `600512`）均可稳定返回确定性 Mock 行情、近 20 日历史走势 + 未来 5 日预测区间带及量化信号摘要；
   - 非法输入（如 `abc`）返回 `400 INVALID_STOCK_CODE` 结构化中文提示，前端优雅提示无报错。
-- **当前阶段声明**：当前后端处于初版链路联调阶段，所有接口响应均显式标记 `"is_mock": true`，尚未接入实盘历史数据源与训练预测模型。
+- **行情与预测**：当前行情和预测接口使用确定性模拟数据，响应显式标记 `"is_mock": true`。
 
 ## API 契约（v0.1 初版）
 
@@ -43,6 +43,13 @@
 | `GET /api/health` | 服务在线健康检查及 Mock 模式状态 |
 | `GET /api/stocks/presets` | 获取精选热门 A 股预设列表 |
 | `GET /api/stocks/{code}/predict` | 输入 6 位 A 股代码（兼容 `sh`/`sz`/`bj` 前后缀），返回标准化行情快照、20 日历史序列、5 日预测中枢与置信上下轨、多因子量化信号摘要 |
+| `GET /api/disclosures?q=600519` | 按 A 股代码或关键词查询巨潮资讯网近 180 天公告，单次抓取最多 12 条源记录 |
+
+## 上市公司公告
+
+在首页的「上市公司公告」填写股票代码（如 `600519.SH`）或关键词（如 `回购`），即可查看清洗后的标题、证券信息、披露日期和原文 PDF。系统还会尝试提取最新两条公告的 PDF 首页正文片段。「原始数据」可展开源站 JSON 和已提取的原始文本。
+
+后端按公告 ID 去重，使用 SQLite 保存原始记录和清洗后的字段。数据库默认生成在 `backend/data/disclosures.sqlite3`，也可通过 `DISCLOSURE_DB_PATH` 指定路径。重复查询同一份公告时保留一条入库记录。
 
 ## 快速启动指南
 
@@ -55,6 +62,20 @@ npm run dev
 ```
 
 浏览器访问 `http://127.0.0.1:5173`。
+
+如需联调本机后端，从项目根目录启动 FastAPI，再在前端的 PowerShell 窗口设置代理目标。
+
+```powershell
+py -3.13 -m pip install -r backend/requirements.txt
+py -3.13 -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8765
+```
+
+```powershell
+cd frontend
+$env:VITE_BACKEND_TARGET = 'http://127.0.0.1:8765'
+$env:VITE_BACKEND_LABEL = '127.0.0.1:8765'
+npm run dev
+```
 
 ### 2. 远程服务器启停服务
 

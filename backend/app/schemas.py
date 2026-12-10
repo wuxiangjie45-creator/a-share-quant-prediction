@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -93,3 +93,23 @@ class ErrorDetail(BaseModel):
 class ErrorResponse(BaseModel):
     ok: bool = False
     error: ErrorDetail
+
+
+class Disclosure(BaseModel):
+    id: str
+    stock_code: str
+    stock_name: str
+    title: str
+    published_date: str
+    url: str
+    text: str | None = None
+    raw: dict[str, Any]
+    raw_text: str | None = None
+
+
+class DisclosureResponse(BaseModel):
+    query: str
+    source: str = "巨潮资讯网"
+    fetched_count: int
+    saved_count: int
+    items: list[Disclosure]

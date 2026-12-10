@@ -44,6 +44,30 @@ export default defineConfig(({ mode }) => {
     console.log(`[vite-proxy] Forwarding /api -> ${backendTarget}`)
   }
 
+  const apiProxy = {
+    target: backendTarget,
+    changeOrigin: true,
+    agent: proxyAgent,
+    timeout: 8000,
+    proxyTimeout: 8000,
+    configure: (proxy) => {
+      proxy.on('error', (err, _req, res) => {
+        if (res && !res.headersSent) {
+          res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
+          res.end(
+            JSON.stringify({
+              ok: false,
+              error: {
+                code: 'BACKEND_UNREACHABLE',
+                message: `无法连接后端服务 (${backendTarget})：${err.message}。请确认远程后端已启动且校园网可达。`,
+              },
+            }),
+          )
+        }
+      })
+    },
+  }
+
   return {
     plugins: [vue()],
     build: {
@@ -59,29 +83,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       proxy: {
-        '/api': {
-          target: backendTarget,
-          changeOrigin: true,
-          agent: proxyAgent,
-          timeout: 8000,
-          proxyTimeout: 8000,
-          configure: (proxy) => {
-            proxy.on('error', (err, _req, res) => {
-              if (res && !res.headersSent) {
-                res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' })
-                res.end(
-                  JSON.stringify({
-                    ok: false,
-                    error: {
-                      code: 'BACKEND_UNREACHABLE',
-                      message: `无法连接后端服务 (${backendTarget})：${err.message}。请确认远程后端已启动且校园网可达。`,
-                    },
-                  }),
-                )
-              }
-            })
-          },
-        },
+        '/api/disclosures': { ...apiProxy, timeout: 16000, proxyTimeout: 16000 },
+        '/api': apiProxy,
       },
     },
   }

@@ -57,3 +57,11 @@ export async function fetchStockPrediction(rawCode) {
   }
   return requestJson(`/stocks/${encoded}/predict`)
 }
+
+export async function fetchDisclosures(query) {
+  const data = await requestJson(`/disclosures?q=${encodeURIComponent(query)}`, { timeoutMs: 18000 })
+  if (!Array.isArray(data?.items)) {
+    throw new Error('后端返回了无效的公告数据，请稍后重试。')
+  }
+  return data
+}
