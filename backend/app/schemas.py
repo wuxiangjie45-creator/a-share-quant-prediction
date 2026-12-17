@@ -8,9 +8,42 @@ class HealthResponse(BaseModel):
     ok: bool = True
     service: str = "a-share-quant-backend"
     status: Literal["online"] = "online"
-    is_mock_mode: bool = True
+    is_mock_mode: bool = False
+    prediction_is_mock: bool = True
     timestamp: str
-    version: str = "0.1.0"
+    version: str = "0.3.0"
+
+
+class MarketPoint(BaseModel):
+    time: str
+    close: float = Field(gt=0, allow_inf_nan=False)
+    open: float | None = None
+    high: float | None = None
+    low: float | None = None
+    volume_hand: float = Field(ge=0, allow_inf_nan=False)
+    ma5: float | None = None
+    ma10: float | None = None
+    ma20: float | None = None
+    boll_upper: float | None = None
+    boll_lower: float | None = None
+    volume_spike: bool = False
+
+
+class MarketResponse(BaseModel):
+    ok: bool = True
+    is_mock: Literal[False] = False
+    source: str = "腾讯证券"
+    code: str
+    symbol: str
+    name: str
+    board: str
+    period: Literal["day", "minute"]
+    trade_date: str
+    prev_close: float = Field(gt=0, allow_inf_nan=False)
+    open: float
+    high: float
+    low: float
+    points: list[MarketPoint] = Field(min_length=1)
 
 
 class StockQuote(BaseModel):
@@ -70,7 +103,7 @@ class PredictionMeta(BaseModel):
     as_of_date: str = Field(..., description="基准截止交易日")
     history_window_days: int = 20
     forecast_horizon_days: int = 5
-    disclaimer: str = "当前返回为前后端联调 Mock 假数据占位，尚未接入真实历史行情与训练模型，不构成任何投资建议。"
+    disclaimer: str = "本页预测与行情均为模拟数据，未使用训练模型。真实行情请查看行情看板。"
 
 
 class StockPredictResponse(BaseModel):

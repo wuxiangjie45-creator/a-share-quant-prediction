@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { checkBackendHealth, fetchStockPrediction } from './api/stock'
 import QuantIcon from './components/QuantIcon.vue'
+import MarketBoard from './components/MarketBoard.vue'
 import StockDisclosures from './components/StockDisclosures.vue'
 import PriceForecastChart from './components/PriceForecastChart.vue'
 import QuantSignalCard from './components/QuantSignalCard.vue'
@@ -18,6 +19,8 @@ const QUICK_STOCKS = [
 const backendLabel = import.meta.env.VITE_BACKEND_LABEL || '10.122.239.20:23080'
 
 const isDark = ref(true)
+const marketMode = ref(true)
+const marketCode = ref('')
 const stockInput = ref('')
 const loading = ref(false)
 const errorState = ref(null)
@@ -115,7 +118,7 @@ onMounted(() => {
 <template>
   <div class="relative min-h-screen overflow-x-hidden flex flex-col">
     <!-- 背景星云极光环境光晕 -->
-    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+    <div v-if="!marketMode" class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
       <div
         class="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full blur-[130px] opacity-25 dark:opacity-30 transition-opacity duration-500"
         style="background: linear-gradient(125deg, #4285F4 0%, #9B72CB 52%, #D96570 100%)"
@@ -127,26 +130,31 @@ onMounted(() => {
     </div>
 
     <!-- 顶部状态导航栏 -->
-    <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between gap-3">
+    <header class="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-x-5 sm:gap-x-9 gap-y-3">
       <div
         class="flex items-center gap-2.5 cursor-pointer group"
-        @click="result = null; errorState = null"
+        @click="marketMode = true; result = null; errorState = null"
       >
         <QuantIcon :size="28" variant="brand" />
         <div class="flex items-baseline gap-2">
           <span class="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            A 股<span class="aurora-gradient-text font-bold">量化预测</span>
-          </span>
-          <span class="hidden sm:inline-block text-xs text-slate-400 dark:text-slate-500">
-            智能趋势推演平台
+            A 股<span class="aurora-gradient-text font-bold">量化</span>
           </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
+      <nav class="flex items-center gap-4 sm:gap-6 text-sm font-medium text-slate-500 dark:text-slate-400 order-last sm:order-none w-full sm:w-auto">
+        <button v-for="tab in ['行情看板', '模拟预测']" :key="tab"
+          class="py-1 border-b-2 transition-colors"
+          :class="marketMode === (tab === '行情看板') ? 'border-indigo-400 text-indigo-600 dark:text-indigo-300' : 'border-transparent hover:text-indigo-400'"
+          @click="marketMode = tab === '行情看板'">{{ tab }}</button>
+        <a href="#stock-disclosures" class="hover:text-indigo-400">公司公告</a>
+      </nav>
+      <div class="ml-auto flex items-center gap-2 sm:gap-3">
         <!-- Mock 模式显式标识 -->
         <span
-          class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25"
+          v-if="!marketMode"
+          class="hidden lg:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25"
           title="行情与量化推演使用 Mock 演示数据"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400" />
@@ -175,7 +183,7 @@ onMounted(() => {
           />
           <span class="font-mono">
             <template v-if="healthStatus.state === 'online'">
-              {{ backendLabel }} · {{ healthStatus.latencyMs }}ms
+              服务在线 <span class="hidden md:inline">· {{ healthStatus.latencyMs }}ms</span>
             </template>
             <template v-else-if="healthStatus.state === 'checking'">
               连接检测中...
@@ -209,8 +217,10 @@ onMounted(() => {
     <!-- 主内容区：未查询时垂直居中聚焦开场，查询后平滑上移展开面板 -->
     <main
       class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pb-14 transition-all duration-500"
-      :class="result ? 'pt-4 sm:pt-6' : 'pt-[11vh] sm:pt-[15vh]'"
+      :class="marketMode || result ? 'pt-2 sm:pt-3' : 'pt-[11vh] sm:pt-[15vh]'"
     >
+      <MarketBoard v-show="marketMode" :stocks="QUICK_STOCKS" :is-dark="isDark" @stock="marketCode = $event" />
+      <template v-if="!marketMode">
       <!-- Hero 标题（首次开场大幅展示，出结果后优雅收起） -->
       <div
         v-if="!result"
@@ -432,7 +442,8 @@ onMounted(() => {
           </div>
         </section>
       </Transition>
-      <StockDisclosures :stock-code="result?.quote?.code" />
+      </template>
+      <StockDisclosures :stock-code="marketMode ? marketCode : result?.quote?.code" />
     </main>
   </div>
 </template>

@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,13 +11,14 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .disclosures import DisclosureSourceError, search_disclosures
+from .market import MarketSourceError, fetch_market
 from .mock_engine import PRESET_STOCKS, StockCodeValidationError, generate_mock_prediction, infer_exchange_and_board
-from .schemas import DisclosureResponse, ErrorDetail, ErrorResponse, HealthResponse, StockPredictResponse
+from .schemas import DisclosureResponse, ErrorDetail, ErrorResponse, HealthResponse, MarketResponse, StockPredictResponse
 
 app = FastAPI(
     title="A 股量化预测系统 API",
-    description="提供模拟 A 股行情预测和真实上市公司公告查询。",
-    version="0.1.0",
+    description="提供 A 股行情、技术指标、上市公司公告查询与模拟预测。",
+    version="0.3.0",
 )
 
 # 放行本机开发端口及任意内网/本地调试源，配合前端 Vite Proxy 实现跨域双保险零报错
@@ -65,6 +67,16 @@ async def list_presets() -> dict:
             }
         )
     return {"ok": True, "is_mock": True, "items": items}
+
+
+@app.get("/api/stocks/{code}/market", response_model=MarketResponse, tags=["stocks"])
+def get_market(code: str, period: Literal["day", "minute"] = "day") -> MarketResponse:
+    try:
+        return fetch_market(code, period)
+    except MarketSourceError as exc:
+        raise HTTPException(status_code=502, detail="行情源暂时不可用，请稍后重试。") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="该代码暂无所选周期的行情，请核对股票代码或切换周期。") from exc
 
 
 @app.get(

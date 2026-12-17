@@ -84,6 +84,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         '/api/disclosures': { ...apiProxy, timeout: 16000, proxyTimeout: 16000 },
+        '/api/stocks': { ...apiProxy, timeout: 14000, proxyTimeout: 14000 },
         '/api': apiProxy,
       },
     },

@@ -50,6 +50,11 @@ export async function checkBackendHealth() {
   return { ...data, latencyMs }
 }
 
+export async function fetchMarket(rawCode, period) {
+  const code = encodeURIComponent(rawCode.trim())
+  return requestJson(`/stocks/${code}/market?period=${period}`, { timeoutMs: 15000 })
+}
+
 export async function fetchStockPrediction(rawCode) {
   const encoded = encodeURIComponent((rawCode || '').trim())
   if (!encoded) {
